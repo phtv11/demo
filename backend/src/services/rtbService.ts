@@ -16,17 +16,64 @@ export async function mintRTB(
     matchId: string
 ): Promise<{ txHash: string; tokenId: number }> {
 
-    // Determine next tokenId before mint to know which token will be minted
-    const tokenId = await getNextTokenId();
+    if (!to) {
+        throw new Error("Thiếu địa chỉ người nhận");
+    }
+
+    if (!matchId) {
+        throw new Error("Thiếu matchId");
+    }
 
     const tx = await rtbContract.mintRTB(
         to,
         matchId
     );
 
-    await tx.wait();
+    const receipt = await tx.wait();
 
-    return { txHash: tx.hash, tokenId };
+    const rtbInterface = new ethers.Interface(
+        RTB.abi
+    );
+
+    let tokenId: number | undefined;
+
+    for (const log of receipt.logs) {
+
+        try {
+
+            const parsed =
+                rtbInterface.parseLog({
+                    topics: log.topics as string[],
+                    data: log.data
+                });
+
+            if (
+                parsed &&
+                parsed.name === "RTBMinted"
+            ) {
+
+                tokenId = Number(
+                    parsed.args.tokenId
+                );
+
+                break;
+            }
+
+        } catch {
+            continue;
+        }
+    }
+
+    if (tokenId === undefined) {
+        throw new Error(
+            "Không tìm thấy event RTBMinted"
+        );
+    }
+
+    return {
+        txHash: tx.hash,
+        tokenId
+    };
 }
 
 // ==========================
@@ -163,4 +210,62 @@ export async function getContractAddress(): Promise<string> {
 
     return await rtbContract.getAddress();
 
+}
+// ==========================
+// Lấy danh sách RTB của ví
+// ==========================
+export async function getRTBsByOwner(
+    ownerAddress: string
+) {
+    if (!ownerAddress) {
+        throw new Error("Thiếu địa chỉ ví");
+    }
+
+    if (!ethers.isAddress(ownerAddress)) {
+        throw new Error("Địa chỉ ví không hợp lệ");
+    }
+
+    const currentNextTokenId =
+        await getNextTokenId();
+
+    const tokens = [];
+
+    for (
+        let tokenId = 1;
+        tokenId < currentNextTokenId;
+        tokenId++
+    ) {
+        try {
+            const owner =
+                await rtbContract.ownerOf(tokenId);
+
+            if (
+                owner.toLowerCase() !==
+                ownerAddress.toLowerCase()
+            ) {
+                continue;
+            }
+
+            const info =
+                await getTokenInfo(tokenId);
+
+            tokens.push({
+                tokenId,
+
+                owner,
+
+                matchId:
+                    info.matchId,
+
+                mintedAt:
+                    info.mintedAt
+            });
+
+        } catch {
+            // Token đã bị burn khi redeem
+            continue;
+        }
+    }
+
+    return tokens;
 }

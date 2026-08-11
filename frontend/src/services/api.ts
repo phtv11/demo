@@ -187,7 +187,51 @@ export async function issueTicket(
 
 
 
+// ============================
+// MATCH API
+// ============================
 
+export async function getMatches() {
+    const response = await api.get("/matches");
 
+    return response.data;
+}
 
+export async function getMatch(matchId: string) {
+    const response = await api.get(`/matches/${matchId}`);
+
+    return response.data;
+}
+
+// ============================
+// RTB PACK API
+// ============================
+
+export async function getRTBPacks() {
+    const response = await api.get("/packs");
+
+    return response.data;
+}
+
+export async function getRTBPack(packId: string) {
+    const response = await api.get(`/packs/${packId}`);
+
+    return response.data;
+}
+// ============================
+// RTB REDEEM API
+// ============================
+
+export async function submitRedeemTx(
+    txHash: string
+) {
+    const response = await api.post(
+        "/payment/redeem",
+        {
+            txHash,
+        }
+    );
+
+    return response.data;
+}
 export default api;

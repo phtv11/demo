@@ -220,33 +220,18 @@ export async function transferRTB(
 // ==================================================
 
 export async function redeemRTB(
+    tokenId: number
+) {
+    const contract = await getRTBContract();
 
-    tokenId:number
+    const tx = await contract.redeem(tokenId);
 
-){
+    const receipt = await tx.wait();
 
-
-    const contract =
-        await getRTBContract();
-
-
-
-    const tx =
-        await contract.redeem(
-
-            tokenId
-
-        );
-
-
-
-    await tx.wait();
-
-
-
-    return tx.hash;
-
-
+    return {
+        txHash: tx.hash,
+        receipt,
+    };
 }
 
 

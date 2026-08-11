@@ -6,71 +6,6 @@ from "../services/paymentService";
 
 
 // =================================
-// Tạo Order
-// =================================
-
-export async function pay(
-
-    req:Request,
-
-    res:Response,
-
-    next:NextFunction
-
-){
-
-    try{
-
-
-        const {
-            userAddress,
-            rtbTokenId,
-            matchId,
-            category,
-            seat,
-            price,
-            idempotencyKey
-        } = req.body;
-
-        const result =
-            await paymentService.pay(
-                userAddress,
-                rtbTokenId,
-                matchId,
-                category,
-                seat,
-                price,
-                idempotencyKey
-            );
-
-
-
-        res.status(200).json({
-
-            success:true,
-
-            data:result
-
-        });
-
-
-
-    }
-    catch(error){
-
-
-        next(error);
-
-
-    }
-
-}
-
-
-
-
-
-// =================================
 // Lấy Order
 // =================================
 
@@ -153,57 +88,89 @@ export async function getOrder(
 
 
 
+export async function purchasePack(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
+    try {
+        const { packId } = req.params;
+        const {
+            userAddress,
+            idempotencyKey
+        } = req.body;
 
+        if (typeof packId !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Pack ID không hợp lệ"
+            });
+        }
+
+        if (!userAddress) {
+            return res.status(400).json({
+                success: false,
+                message: "Thiếu địa chỉ ví"
+            });
+        }
+
+        const result =
+            await paymentService.purchasePack(
+                userAddress,
+                packId,
+                idempotencyKey
+            );
+
+        return res.status(200).json({
+            success: true,
+            data: result
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
 
 // =================================
 // Nhận txHash redeem từ FE
 // =================================
 
 export async function submitRedeemTx(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
 
-    req:Request,
-
-    res:Response,
-
-    next:NextFunction
-
-){
-
-    try{
-
+    try {
 
         const {
-            txHash
+            txHash,
+            category,
+            seat
         } = req.body;
-
 
 
         const result =
             await paymentService.processRedeemTx(
-                txHash
+                txHash,
+                category,
+                seat
             );
-
 
 
         res.status(200).json({
 
-            success:true,
+            success: true,
 
-            data:result
+            data: result
 
         });
 
-
-
-    }
-    catch(error){
-
+    } catch (error) {
 
         next(error);
 
-
     }
-
 }
 
 

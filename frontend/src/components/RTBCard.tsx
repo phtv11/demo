@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRightLeft, Ticket, Sparkles } from "lucide-react";
 import { transferRTB, redeemRTB } from "../services/contract";
+import { Link } from "react-router-dom";
 
 interface RTBProps {
     tokenId: number;
@@ -32,8 +33,8 @@ export default function RTBCard({ tokenId, matchId, owner }: RTBProps) {
     async function handleRedeem() {
         try {
             setLoading(true);
-            const txHash = await redeemRTB(tokenId);
-            setMessage("Redeem thành công: " + txHash.substring(0, 12) + "...");
+            const result = await redeemRTB(tokenId);
+            setMessage("Redeem thành công: " + result.txHash.substring(0, 12) + "...");
         } catch (error: any) {
             setMessage(error.message);
         } finally {
@@ -64,6 +65,12 @@ export default function RTBCard({ tokenId, matchId, owner }: RTBProps) {
             </div>
 
             <div className="mt-6 flex flex-col gap-3">
+                <Link
+                    to={`/rtb/${tokenId}`}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-sky-50"
+                >
+                    Use Right to Buy
+                </Link>
                 <button disabled={loading} onClick={handleTransfer} className="flex items-center justify-center gap-2 rounded-full border border-white/10 bg-slate-800 px-4 py-3 font-medium text-slate-100 transition hover:bg-slate-700">
                     <ArrowRightLeft size={18} />
                     Transfer RTB

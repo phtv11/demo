@@ -50,6 +50,7 @@ export async function closeDB(): Promise<void> {
 
 export async function initializeDatabase(): Promise<void> {
     const connection = await connectDB();
+
     await connection.query(`
         IF OBJECT_ID(N'[dbo].[matches]', N'U') IS NULL
         BEGIN
@@ -62,36 +63,82 @@ export async function initializeDatabase(): Promise<void> {
             );
         END;
 
+        IF OBJECT_ID(N'[dbo].[rtb_packs]', N'U') IS NULL
+        BEGIN
+            CREATE TABLE [dbo].[rtb_packs] (
+                [packId] NVARCHAR(100) NOT NULL PRIMARY KEY,
+                [name] NVARCHAR(255) NOT NULL,
+                [description] NVARCHAR(MAX) NULL,
+
+                [matchId] NVARCHAR(100) NOT NULL,
+
+                [price] DECIMAL(12, 2) NOT NULL,
+
+                [quantity] INT NOT NULL,
+                [soldQuantity] INT NOT NULL DEFAULT 0,
+
+                [image] NVARCHAR(500) NULL,
+
+                [available] BIT NOT NULL DEFAULT 1,
+
+                [saleStartAt] DATETIME2 NOT NULL,
+                [saleEndAt] DATETIME2 NOT NULL,
+
+                CONSTRAINT [FK_rtb_packs_matches]
+                    FOREIGN KEY ([matchId])
+                    REFERENCES [dbo].[matches]([matchId])
+            );
+        END;
+
         IF OBJECT_ID(N'[dbo].[orders]', N'U') IS NULL
         BEGIN
             CREATE TABLE [dbo].[orders] (
                 [id] NVARCHAR(100) NOT NULL PRIMARY KEY,
+
                 [userId] NVARCHAR(100) NOT NULL,
+
+                [packId] NVARCHAR(100) NOT NULL,
                 [matchId] NVARCHAR(100) NOT NULL,
-                [category] NVARCHAR(100) NOT NULL,
-                [seat] NVARCHAR(100) NOT NULL,
+
+                [category] NVARCHAR(100) NULL,
+                [seat] NVARCHAR(100) NULL,
+
                 [price] DECIMAL(12, 2) NOT NULL,
+
                 [status] NVARCHAR(50) NOT NULL,
+
                 [rtbTokenId] INT NULL,
                 [rttTokenId] INT NULL,
+
                 [txHash] NVARCHAR(255) NULL,
+
                 [idempotencyKey] NVARCHAR(255) NULL UNIQUE,
+
                 [createdAt] DATETIME2 NOT NULL DEFAULT GETDATE(),
-                CONSTRAINT [FK_orders_matches] FOREIGN KEY ([matchId]) REFERENCES [dbo].[matches] ([matchId])
+
+                CONSTRAINT [FK_orders_packs]
+                    FOREIGN KEY ([packId])
+                    REFERENCES [dbo].[rtb_packs]([packId]),
+
+                CONSTRAINT [FK_orders_matches]
+                    FOREIGN KEY ([matchId])
+                    REFERENCES [dbo].[matches]([matchId])
             );
         END;
 
         IF OBJECT_ID(N'[dbo].[token_index]', N'U') IS NULL
         BEGIN
             CREATE TABLE [dbo].[token_index] (
-                [collection] NVARCHAR(10) NOT NULL, -- 'RTB' or 'RTT'
+                [collection] NVARCHAR(10) NOT NULL,
                 [tokenId] INT NOT NULL,
                 [owner] NVARCHAR(100) NOT NULL,
                 [matchId] NVARCHAR(100) NULL,
                 [mintedAt] DATETIME2 NULL,
                 [txHash] NVARCHAR(255) NULL,
                 [updatedAt] DATETIME2 NOT NULL DEFAULT GETDATE(),
-                CONSTRAINT [PK_token_index] PRIMARY KEY ([collection], [tokenId])
+
+                CONSTRAINT [PK_token_index]
+                    PRIMARY KEY ([collection], [tokenId])
             );
         END;
     `);

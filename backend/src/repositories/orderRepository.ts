@@ -1,49 +1,110 @@
 import { connectDB } from "../config/database";
 
 export interface OrderRow {
+
     id: string;
+
     userId: string;
+
+    packId: string;
+
     matchId: string;
-    category: string;
-    seat: string;
+
+    category: string | null;
+
+    seat: string | null;
+
     price: number;
+
     status: string;
+
     rtbTokenId?: number | null;
+
     rttTokenId?: number | null;
+
     txHash?: string | null;
+
     idempotencyKey?: string | null;
+
     createdAt?: Date;
 }
 
-export async function createOrder(order: OrderRow): Promise<OrderRow> {
+
+// ========================================
+// CREATE ORDER
+// ========================================
+
+export async function createOrder(
+    order: OrderRow
+): Promise<OrderRow> {
+
     const pool = await connectDB();
+
     const result = await pool.request()
         .input("id", order.id)
         .input("userId", order.userId)
+        .input("packId", order.packId)
         .input("matchId", order.matchId)
         .input("category", order.category)
         .input("seat", order.seat)
         .input("price", order.price)
         .input("status", order.status)
-        .input("rtbTokenId", order.rtbTokenId || null)
-        .input("rttTokenId", order.rttTokenId || null)
-        .input("txHash", order.txHash || null)
-        .input("idempotencyKey", order.idempotencyKey || null)
+        .input("rtbTokenId", order.rtbTokenId ?? null)
+        .input("rttTokenId", order.rttTokenId ?? null)
+        .input("txHash", order.txHash ?? null)
+        .input(
+            "idempotencyKey",
+            order.idempotencyKey ?? null
+        )
         .query(`
             INSERT INTO [dbo].[orders] (
-                [id], [userId], [matchId], [category], [seat], [price], [status], [rtbTokenId], [rttTokenId], [txHash], [idempotencyKey]
+                [id],
+                [userId],
+                [packId],
+                [matchId],
+                [category],
+                [seat],
+                [price],
+                [status],
+                [rtbTokenId],
+                [rttTokenId],
+                [txHash],
+                [idempotencyKey]
             )
             VALUES (
-                @id, @userId, @matchId, @category, @seat, @price, @status, @rtbTokenId, @rttTokenId, @txHash, @idempotencyKey
+                @id,
+                @userId,
+                @packId,
+                @matchId,
+                @category,
+                @seat,
+                @price,
+                @status,
+                @rtbTokenId,
+                @rttTokenId,
+                @txHash,
+                @idempotencyKey
             );
 
-            SELECT TOP 1 * FROM [dbo].[orders] WHERE [id] = @id;
+            SELECT TOP 1 *
+            FROM [dbo].[orders]
+            WHERE [id] = @id;
         `);
+
     return result.recordset[0];
 }
 
-export async function findOrderById(orderId: string): Promise<OrderRow | null> {
+
+// ========================================
+// FIND ORDER BY ID
+// ========================================
+
+export async function findOrderById(
+    orderId: string
+): Promise<OrderRow | null> {
+
     const pool = await connectDB();
+
     const result = await pool.request()
         .input("id", orderId)
         .query(`
@@ -51,11 +112,21 @@ export async function findOrderById(orderId: string): Promise<OrderRow | null> {
             FROM [dbo].[orders]
             WHERE [id] = @id;
         `);
+
     return result.recordset[0] || null;
 }
 
-export async function findOrderByIdempotencyKey(idempotencyKey: string): Promise<OrderRow | null> {
+
+// ========================================
+// FIND ORDER BY IDEMPOTENCY KEY
+// ========================================
+
+export async function findOrderByIdempotencyKey(
+    idempotencyKey: string
+): Promise<OrderRow | null> {
+
     const pool = await connectDB();
+
     const result = await pool.request()
         .input("idempotencyKey", idempotencyKey)
         .query(`
@@ -63,11 +134,21 @@ export async function findOrderByIdempotencyKey(idempotencyKey: string): Promise
             FROM [dbo].[orders]
             WHERE [idempotencyKey] = @idempotencyKey;
         `);
+
     return result.recordset[0] || null;
 }
 
-export async function findOrderByRtbTokenId(rtbTokenId: number): Promise<OrderRow | null> {
+
+// ========================================
+// FIND ORDER BY RTB TOKEN
+// ========================================
+
+export async function findOrderByRtbTokenId(
+    rtbTokenId: number
+): Promise<OrderRow | null> {
+
     const pool = await connectDB();
+
     const result = await pool.request()
         .input("rtbTokenId", rtbTokenId)
         .query(`
@@ -75,11 +156,21 @@ export async function findOrderByRtbTokenId(rtbTokenId: number): Promise<OrderRo
             FROM [dbo].[orders]
             WHERE [rtbTokenId] = @rtbTokenId;
         `);
+
     return result.recordset[0] || null;
 }
 
-export async function findOrderByRttTokenId(rttTokenId: number): Promise<OrderRow | null> {
+
+// ========================================
+// FIND ORDER BY RTT TOKEN
+// ========================================
+
+export async function findOrderByRttTokenId(
+    rttTokenId: number
+): Promise<OrderRow | null> {
+
     const pool = await connectDB();
+
     const result = await pool.request()
         .input("rttTokenId", rttTokenId)
         .query(`
@@ -87,41 +178,129 @@ export async function findOrderByRttTokenId(rttTokenId: number): Promise<OrderRo
             FROM [dbo].[orders]
             WHERE [rttTokenId] = @rttTokenId;
         `);
+
     return result.recordset[0] || null;
 }
 
-export async function updateOrderAfterMint(orderId: string, rtbTokenId: number, txHash: string): Promise<OrderRow | null> {
+
+// ========================================
+// UPDATE AFTER MINT RTB
+// ========================================
+
+export async function updateOrderAfterMint(
+    orderId: string,
+    rtbTokenId: number,
+    txHash: string
+): Promise<OrderRow | null> {
+
     const pool = await connectDB();
+
     await pool.request()
         .input("id", orderId)
         .input("rtbTokenId", rtbTokenId)
         .input("txHash", txHash)
         .query(`
             UPDATE [dbo].[orders]
-            SET [rtbTokenId] = @rtbTokenId,
+            SET
+                [rtbTokenId] = @rtbTokenId,
                 [txHash] = @txHash,
                 [status] = 'MINTED'
             WHERE [id] = @id;
         `);
+
     return findOrderById(orderId);
 }
 
-export async function updateOrderAfterIssue(orderId: string, rttTokenId: number): Promise<OrderRow | null> {
+
+// ========================================
+// UPDATE AFTER ISSUE RTT
+// ========================================
+
+export async function updateOrderAfterIssue(
+    orderId: string,
+    rttTokenId: number
+): Promise<OrderRow | null> {
+
     const pool = await connectDB();
+
     await pool.request()
         .input("id", orderId)
         .input("rttTokenId", rttTokenId)
         .query(`
             UPDATE [dbo].[orders]
-            SET [rttTokenId] = @rttTokenId,
+            SET
+                [rttTokenId] = @rttTokenId,
                 [status] = 'ISSUED'
             WHERE [id] = @id;
         `);
+
     return findOrderById(orderId);
 }
 
-export async function updateOrderStatus(orderId: string, status: string, rttTokenId?: number): Promise<OrderRow | null> {
+export async function updateOrderAfterRedeem(
+    orderId: string,
+    rttTokenId: number,
+    category: string,
+    seat: string,
+    txHash: string
+): Promise<OrderRow | null> {
+
     const pool = await connectDB();
+
+    await pool.request()
+        .input("id", orderId)
+        .input("rttTokenId", rttTokenId)
+        .input("category", category)
+        .input("seat", seat)
+        .input("txHash", txHash)
+        .query(`
+            UPDATE [dbo].[orders]
+
+            SET
+                [rttTokenId] = @rttTokenId,
+                [category] = @category,
+                [seat] = @seat,
+                [txHash] = @txHash,
+                [status] = 'REDEEMED'
+
+            WHERE [id] = @id;
+        `);
+
+    return findOrderById(orderId);
+}
+export async function findOrderByUserAndPack(
+    userId: string,
+    packId: string
+): Promise<OrderRow | null> {
+
+    const pool = await connectDB();
+
+    const result = await pool.request()
+        .input("userId", userId)
+        .input("packId", packId)
+        .query(`
+            SELECT TOP 1 *
+            FROM [dbo].[orders]
+            WHERE [userId] = @userId
+              AND [packId] = @packId
+              AND [status] NOT IN ('CANCELLED', 'FAILED', 'MINT_FAILED')
+            ORDER BY [createdAt] DESC;
+        `);
+
+    return result.recordset[0] || null;
+}
+// ========================================
+// UPDATE STATUS
+// ========================================
+
+export async function updateOrderStatus(
+    orderId: string,
+    status: string,
+    rttTokenId?: number
+): Promise<OrderRow | null> {
+
+    const pool = await connectDB();
+
     const request = pool.request()
         .input("id", orderId)
         .input("status", status);
@@ -133,15 +312,22 @@ export async function updateOrderStatus(orderId: string, status: string, rttToke
     `;
 
     if (typeof rttTokenId === "number") {
-        request.input("rttTokenId", rttTokenId);
+
+        request.input(
+            "rttTokenId",
+            rttTokenId
+        );
+
         query = `
             UPDATE [dbo].[orders]
-            SET [status] = @status,
+            SET
+                [status] = @status,
                 [rttTokenId] = @rttTokenId
             WHERE [id] = @id;
         `;
     }
 
     await request.query(query);
+
     return findOrderById(orderId);
 }

@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 
 import * as rtbService from "../services/rtbService";
 import { updateOrderAfterMint } from "../repositories/orderRepository";
-import { findTokensByOwner, findToken } from "../repositories/tokenIndexRepository";
+import { findTokensByOwner} from "../repositories/tokenIndexRepository";
 // ==========================
 // Mint RTB
 // ==========================

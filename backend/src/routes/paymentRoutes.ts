@@ -1,8 +1,7 @@
 import { Router } from "express";
 
-
 import {
-    pay,
+    purchasePack,
     getOrder,
     submitRedeemTx,
     updateOrderStatus
@@ -10,16 +9,59 @@ import {
 
 const router = Router();
 
-// Tạo order
-router.post("/pay", pay);
 
-// Lấy order
-router.get("/order/:orderId", getOrder);
+// ============================================
+// Mua RTB Pack
+//
+// FE gửi:
+// {
+//     userAddress,
+//     idempotencyKey
+// }
+//
+// packId nằm trong URL.
+//
+// Backend tự lấy:
+// - price từ rtb_packs
+// - matchId từ rtb_packs
+// ============================================
 
-// FE gửi txHash sau redeem
-router.post("/redeem", submitRedeemTx);
+router.post(
+    "/packs/:packId/purchase",
+    purchasePack
+);
 
-// cập nhật trạng thái
-router.put("/order/status", updateOrderStatus);
+
+// ============================================
+// Lấy Order
+// ============================================
+
+router.get(
+    "/order/:orderId",
+    getOrder
+);
+
+
+// ============================================
+// FE gửi txHash sau khi redeem RTB
+// RTB -> RTT
+// ============================================
+
+router.post(
+    "/redeem",
+    submitRedeemTx
+);
+
+
+// ============================================
+// Update Order Status
+// Dùng cho backend/indexer/admin
+// ============================================
+
+router.put(
+    "/order/status",
+    updateOrderStatus
+);
+
 
 export default router;
